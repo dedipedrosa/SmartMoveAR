@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Move AR</title>
+<meta name="claude:search" content="Smart Move AR adalah game kuis AR tentang perangkat keras komputer dalam bahasa Indonesia. Pemain memilih jawaban dengan menggerakkan tangan di depan webcam, atau dengan klik. Ada timer, skor, penjelasan jawaban, dan pembahasan di akhir.">
+<style>
+:root{--bg:#0e1426;--card:#18213b;--ink:#eef2ff;--mut:#a9b4d6;--acc:#35e0c2;--ok:#3ddc7f;--no:#ff6b7d;--line:#2d3960}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1,h2{margin:.2em 0}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 18px}
+button:focus-visible{outline:3px solid var(--acc)}
+.utama{background:var(--acc);color:#06231d;border:0;font-weight:700}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+#awal{text-align:center;padding-top:24px}#awal h1{font-size:2.4rem}
+#awal ol{display:inline-block;text-align:left;background:var(--card);border-radius:14px;padding:16px 20px 16px 40px}
+.baris{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#pesan{color:var(--no);min-height:1.4em}
+</style>
+<section id="awal">
+<h1>Smart Move AR</h1>
+<p>Kuis perangkat keras komputer. Jawab dengan gerakan tanganmu!</p>
+<ol>
+<li>Duduk sekitar satu lengan atau lebih dari kamera, di tempat terang.</li>
+<li>Posisikan badan di tengah, di antara kotak jawaban.</li>
+<li>Lambaikan tangan di dalam kotak jawaban sampai batangnya penuh.</li>
+<li>Diamkan badan dan latar belakang agar pilihan tidak salah.</li>
+</ol>
+<div class="baris"><button class="utama" id="mulaiKam">Mulai dengan kamera</button><button id="mulaiKlik">Main tanpa kamera</button></div>
+<p id="pesan" role="status"></p>
+<p style="color:var(--mut)">Gambar kamera hanya diproses di perangkatmu, tidak direkam atau dikirim.</p>
+</section>
+
+<style>
+#hud{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+#soal{background:var(--card);border-radius:14px;padding:12px 16px;margin:8px 0;font-size:1.2rem;font-weight:600;min-height:3.6em}
+#waktu{height:8px;background:var(--line);border-radius:4px;overflow:hidden}#waktu i{display:block;height:100%;background:var(--acc)}
+#panggung{position:relative;aspect-ratio:4/3;margin-top:8px;border-radius:16px;overflow:hidden;background:#070b17}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.opsi{position:absolute;width:31%;height:38%;padding:8px;overflow:hidden;background:rgba(14,20,38,.72);border:2px solid #fff8;font-weight:600;font-size:clamp(.75rem,2.4vw,1.15rem);display:flex;align-items:center;justify-content:center;text-align:center}
+.opsi span{position:relative}.opsi i{position:absolute;left:0;bottom:0;height:10px;width:0;background:var(--acc)}
+.opsi.aktif{border-color:var(--acc)}.opsi.benar{background:#12663a;border-color:var(--ok)}.opsi.salah{background:#7c2432;border-color:var(--no)}
+#o0{left:2%;top:4%}#o1{right:2%;top:4%}#o2{left:2%;bottom:4%}#o3{right:2%;bottom:4%}
+#info{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34%;text-align:center;font-weight:700;text-shadow:0 1px 6px #000;pointer-events:none;font-size:clamp(.8rem,2.6vw,1.3rem)}
+#umpan{background:var(--card);border-radius:14px;padding:12px 16px;margin:8px 0;min-height:4.4em}
+#atur{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--mut)}
+@media (max-width:520px){#panggung{aspect-ratio:3/4}.opsi{width:42%;height:28%}#info{width:80%}}
+</style>
+<section id="main" hidden>
+<div id="hud"><span id="nomor"></span><span id="skor"></span><span id="sisa"></span></div>
+<div id="soal"></div>
+<div id="waktu"><i></i></div>
+<div id="panggung">
+<video id="video" playsinline muted></video>
+<button class="opsi" id="o0"></button><button class="opsi" id="o1"></button><button class="opsi" id="o2"></button><button class="opsi" id="o3"></button>
+<div id="info" aria-live="polite"></div>
+</div>
+<div id="umpan" aria-live="polite"></div>
+<div id="atur">
+<label id="kontrolPeka">Kepekaan gerak <input type="range" id="peka" min="1" max="10" value="5"></label>
+<button id="suara">Suara: nyala</button><button id="keluar">Keluar</button>
+</div>
+</section>
+
+<style>
+#akhir{text-align:center}#nilai{font-size:3rem;font-weight:800;color:var(--acc);margin:0}
+#bahas{text-align:left;list-style:none;padding:0}#bahas li{background:var(--card);border-radius:12px;padding:10px 14px;margin:8px 0;border-left:6px solid var(--no)}#bahas li.b{border-color:var(--ok)}
+</style>
+<section id="akhir" hidden>
+<h2 id="predikat"></h2><p id="nilai"></p><p id="ringkas"></p>
+<button class="utama" id="lagi">Main lagi</button>
+<h2>Pembahasan</h2><ul id="bahas"></ul>
+</section>
+</main>
+<script>
+// [pertanyaan, jawaban benar, 3 pengecoh, penjelasan]
+const BANK=[
+["Komponen yang disebut \"otak\" komputer adalah…","CPU (Prosesor)",["RAM","Power Supply","Harddisk"],"CPU menjalankan instruksi dan mengolah data."],
+["Memori yang datanya hilang saat komputer dimatikan adalah…","RAM",["SSD","ROM","Flashdisk"],"RAM bersifat volatile: isinya butuh aliran listrik."],
+["Papan utama tempat komponen komputer terhubung disebut…","Motherboard",["Sound card","Heatsink","Casing"],"Motherboard menghubungkan CPU, RAM, penyimpanan, dan kartu tambahan."],
+["Manakah yang termasuk perangkat input?","Keyboard",["Monitor","Printer","Speaker"],"Keyboard memasukkan data ke komputer."],
+["Manakah yang termasuk perangkat output?","Monitor",["Mouse","Scanner","Mikrofon"],"Monitor menampilkan hasil pengolahan."],
+["Komponen yang mengubah listrik AC menjadi DC untuk komputer adalah…","Power Supply (PSU)",["UPS","Modem","Chipset"],"PSU menyediakan tegangan DC bagi komponen."],
+["Komponen yang khusus mengolah grafis adalah…","GPU",["NIC","BIOS","PSU"],"GPU mengolah gambar, video, dan grafis 3D."],
+["Penyimpanan tanpa piringan berputar adalah…","SSD",["HDD","CD-ROM","Disket"],"SSD memakai chip flash, tanpa bagian mekanik."],
+["Fungsi heatsink dan kipas pada prosesor adalah…","Membuang panas",["Menambah memori","Menyimpan data","Mengubah tegangan"],"Pendingin mencegah prosesor terlalu panas."],
+["Perangkat untuk mengubah dokumen cetak menjadi file digital adalah…","Scanner",["Plotter","Proyektor","Printer"],"Scanner memindai dokumen atau gambar."],
+["Kartu yang menghubungkan komputer ke jaringan adalah…","LAN card (NIC)",["VGA card","Sound card","TV tuner"],"NIC (Network Interface Card) dipakai untuk koneksi jaringan."],
+["Baterai CMOS di motherboard berfungsi untuk…","Menjaga jam dan setelan BIOS",["Menyalakan monitor","Mendinginkan CPU","Menyimpan file pengguna"],"Baterai ini menjaga jam sistem tetap berjalan saat komputer mati."],
+["Port yang lazim mengirim gambar dan suara digital sekaligus adalah…","HDMI",["VGA","PS/2","RJ-45"],"HDMI membawa video dan audio lewat satu kabel."],
+["Konektor kabel LAN yang umum adalah…","RJ-45",["RJ-11","HDMI","SATA"],"RJ-45 untuk Ethernet, sedangkan RJ-11 untuk telepon."],
+["Firmware yang pertama berjalan saat komputer dinyalakan adalah…","BIOS / UEFI",["Sistem operasi","Driver printer","Antivirus"],"BIOS/UEFI memeriksa perangkat lalu memulai proses booting."],
+["Satuan kecepatan clock prosesor adalah…","GHz",["GB","DPI","Watt"],"GHz berarti miliar siklus per detik."],
+["Bagian CPU yang melakukan operasi hitung dan logika adalah…","ALU",["Control Unit","Register","Cache"],"ALU adalah Arithmetic Logic Unit."],
+["Memori kecil dan sangat cepat di dalam prosesor untuk data yang sering dipakai adalah…","Cache",["Harddisk","DVD","Virtual memory"],"Cache mengurangi waktu tunggu CPU terhadap RAM."],
+["Kabel data yang umum untuk SSD 2,5 inci dan harddisk modern adalah…","SATA",["IDE","PS/2","VGA"],"SATA menggantikan antarmuka IDE/PATA."],
+["Alat yang memberi daya cadangan sementara saat listrik padam adalah…","UPS",["PSU","Stabilizer","Router"],"UPS memiliki baterai sehingga sempat menyimpan pekerjaan."]];
+const N=10,WAKTU=20,HURUF="ABCD";
+const $=id=>document.getElementById(id),video=$('video'),box=[0,1,2,3].map(i=>$('o'+i));
+const acak=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let soal,ke,skor,riwayat,stream=null,fase='diam',t0,buka,isi,prev=null,akhirFrame=0,bunyi=true,ac,timerLanjut,memulai=false;
+const kv=document.createElement('canvas'),kx=kv.getContext('2d',{willReadFrequently:true});
+
+function nada(f,d=.12,tunda=0){if(!bunyi)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+tunda;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function matikan(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null}
+function tampil(id){for(const s of ['awal','main','akhir'])$(s).hidden=s!==id;scrollTo(0,0)}
+
+async function mulai(pakaiKamera){
+  if(memulai)return;memulai=true;$('pesan').textContent='';matikan();
+  if(pakaiKamera){
+    try{
+      $('pesan').textContent='Meminta izin kamera…';
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+      video.srcObject=stream;await video.play();$('pesan').textContent='';
+    }catch(e){
+      matikan();memulai=false;
+      $('pesan').textContent=e.name==='NotFoundError'?'Kamera tidak ditemukan. Gunakan "Main tanpa kamera".':'Kamera belum bisa dipakai. Jika baru saja mengizinkan, tekan "Mulai dengan kamera" lagi. Jika tetap gagal, buka lewat browser di laptop, atau main tanpa kamera.';
+      return;
+    }
+  }
+  memulai=false;
+  video.hidden=!stream;$('kontrolPeka').hidden=!stream;
+  soal=acak(BANK).slice(0,N).map(q=>({t:q[0],b:q[1],o:acak([q[1],...q[2]]),p:q[3]}));
+  ke=0;skor=0;riwayat=[];tampil('main');tanya();
+}
+
+function tanya(){
+  const q=soal[ke];isi=[0,0,0,0];prev=null;t0=performance.now();buka=t0+(stream?2500:0);fase='tanya';
+  $('nomor').textContent=`Soal ${ke+1}/${N}`;$('skor').textContent=`Skor ${skor}`;$('soal').textContent=q.t;
+  $('umpan').textContent=stream?'Baca dulu soalnya, lalu lambaikan tangan di kotak pilihanmu.':'Klik kotak jawaban atau tekan tombol A–D.';
+  box.forEach((b,i)=>{b.className='opsi';b.innerHTML='<span></span><i></i>';b.firstChild.textContent=`${HURUF[i]}. ${q.o[i]}`});
+}
+
+function jawab(i){
+  if(fase!=='tanya')return;fase='jeda';
+  const q=soal[ke],benar=i>=0&&q.o[i]===q.b,sisa=Math.max(0,WAKTU-Math.max(0,performance.now()-buka)/1000);
+  const poin=benar?100+Math.round(sisa*5):0;skor+=poin;
+  riwayat.push({q,pilih:i<0?null:q.o[i],benar});
+  box[q.o.indexOf(q.b)].classList.add('benar');if(i>=0&&!benar)box[i].classList.add('salah');
+  $('skor').textContent=`Skor ${skor}`;$('info').textContent='';
+  $('umpan').textContent=(benar?`Benar! +${poin}. `:(i<0?'Waktu habis. ':'Belum tepat. ')+`Jawabannya ${q.b}. `)+q.p;
+  if(benar){nada(660);nada(990,.18,.1)}else nada(180,.3);
+  timerLanjut=setTimeout(()=>{if(++ke<N)tanya();else selesai()},4000);
+}
+
+function selesai(){
+  fase='diam';matikan();const b=riwayat.filter(r=>r.benar).length;
+  $('predikat').textContent=b>=9?'Luar biasa, Teknisi Handal!':b>=7?'Hebat!':b>=5?'Cukup baik':'Ayo belajar lagi';
+  $('nilai').textContent=skor;$('ringkas').textContent=`${b} dari ${N} jawaban benar (nilai ${b*10}).`;
+  $('bahas').replaceChildren(...riwayat.map(r=>{const li=document.createElement('li');li.className=r.benar?'b':'';li.textContent=`${r.q.t} Jawabanmu: ${r.pilih??'tidak menjawab'}. Benar: ${r.q.b}. ${r.q.p}`;return li}));
+  tampil('akhir');
+}
+
+// Deteksi gerak: bandingkan dua frame, hitung piksel yang berubah di tiap kotak jawaban
+function ukurGerak(){
+  const p=$('panggung').getBoundingClientRect(),vw=video.videoWidth,vh=video.videoHeight;
+  if(!vw||!p.width)return null;
+  const W=160,H=Math.round(W*p.height/p.width);
+  if(kv.width!==W||kv.height!==H){kv.width=W;kv.height=H;prev=null}
+  const s=Math.max(W/vw,H/vh),dw=vw*s,dh=vh*s;
+  kx.setTransform(-1,0,0,1,W,0);kx.drawImage(video,(W-dw)/2,(H-dh)/2,dw,dh);
+  const d=kx.getImageData(0,0,W,H).data,g=new Uint8Array(W*H);
+  for(let i=0;i<g.length;i++)g[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;
+  const lama=prev;prev=g;if(!lama)return null;
+  return box.map(b=>{const r=b.getBoundingClientRect();
+    const x0=Math.max(0,(r.left-p.left)/p.width*W|0),x1=Math.min(W,(r.right-p.left)/p.width*W|0);
+    const y0=Math.max(0,(r.top-p.top)/p.height*H|0),y1=Math.min(H,(r.bottom-p.top)/p.height*H|0);
+    let ubah=0,n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){n++;if(Math.abs(g[y*W+x]-lama[y*W+x])>24)ubah++}
+    return n?ubah/n:0});
+}
+
+function putar(kini){
+  requestAnimationFrame(putar);
+  if(fase!=='tanya')return;
+  const dt=Math.min(150,kini-akhirFrame);if(dt<100)return;akhirFrame=kini;
+  const sisa=WAKTU-Math.max(0,kini-buka)/1000;
+  $('sisa').textContent=`${Math.ceil(Math.max(0,sisa))} dtk`;
+  $('waktu').firstChild.style.width=Math.max(0,sisa/WAKTU*100)+'%';
+  if(sisa<=0)return jawab(-1);
+  if(!stream)return;
+  const m=ukurGerak();
+  if(kini<buka){$('info').textContent=`Bersiap… ${Math.ceil((buka-kini)/1000)}`;return}
+  if(!m)return;
+  const ambang=.14-$('peka').value*.012; // peka tinggi = ambang rendah
+  const urut=[0,1,2,3].sort((a,b)=>m[b]-m[a]),top=urut[0];
+  const serentak=m.filter(v=>v>ambang).length>=3; // seluruh gambar bergerak / cahaya berubah
+  const pilih=!serentak&&m[top]>ambang&&m[top]>m[urut[1]]*1.4?top:-1;
+  $('info').textContent=serentak?'Terlalu banyak gerakan':pilih<0?'Lambaikan tangan':`Memilih ${HURUF[pilih]}…`;
+  isi=isi.map((v,i)=>Math.max(0,Math.min(1,v+(i===pilih?dt/1400:-dt/900))));
+  box.forEach((b,i)=>{b.lastChild.style.width=isi[i]*100+'%';b.classList.toggle('aktif',i===pilih)});
+  const penuh=isi.findIndex(v=>v>=1);if(penuh>=0)jawab(penuh);
+}
+requestAnimationFrame(putar);
+
+box.forEach((b,i)=>b.onclick=()=>jawab(i));
+addEventListener('keydown',e=>{const i=HURUF.indexOf(e.key.toUpperCase());if(e.key.length===1&&i>=0&&!$('main').hidden)jawab(i)});
+$('mulaiKam').onclick=()=>mulai(true);$('mulaiKlik').onclick=()=>mulai(false);
+$('lagi').onclick=()=>tampil('awal');
+$('keluar').onclick=()=>{clearTimeout(timerLanjut);fase='diam';matikan();tampil('awal')};
+$('suara').onclick=()=>{bunyi=!bunyi;$('suara').textContent='Suara: '+(bunyi?'nyala':'mati')};
+addEventListener('pagehide',matikan);
+</script>
+</body>
+</html>
